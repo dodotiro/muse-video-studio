@@ -154,8 +154,6 @@ button:disabled { opacity: 0.55; cursor: wait; }
   transition: width 0.2s;
 }
 .lirik { white-space: pre-wrap; background: #f0fff8; border: 1px solid #b8ecd9; border-radius: 10px; padding: 12px; }
-#hasilVideo video { width: 100%; max-width: 420px; border-radius: 12px; background: #000; display: block; margin: 10px 0; }
-.peringatan { background: #fff3cd; border: 2px solid var(--kuning); border-radius: 10px; padding: 10px 12px; }
 .status { font-weight: 800; color: var(--ungu); margin-top: 8px; }
 footer { text-align: center; color: var(--muted); padding: 18px; font-size: 0.9rem; }
 @media (max-width: 640px) {

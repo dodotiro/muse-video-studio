@@ -1,20 +1,16 @@
 "use strict";
 
 // GuguGaga AI Video Studio
-// Semua jalan offline di browser, kecuali Generate Video via fal.ai yang
-// memanggil queue.fal.run langsung dari browser. Proyek disimpan di localStorage.
-// Generate video langsung jalan lewat API key fal.ai (model fal-ai/veo3/fast,
-// Veo 3.1 Fast, diverifikasi dari https://fal.ai/models/fal-ai/veo3/fast/api
-// dan https://fal.ai/docs/model-apis/model-endpoints/queue pada 11 Des 2026),
-// atau lewat instruksi yang disalin ke chat Muse lain yang videonya tersedia.
-// Akun Muse ini masih diblokir region untuk video, jadi di sini tidak bisa dites lewat Muse.
+// Persis sesuai postingan Facebook Andri Septian: studio dibuat di dalam Muse
+// dan video di-generate langsung lewat Muse, tanpa ComfyUI.
+// Studio web ini menyiapkan storyboard, prompt, dan instruksi buat Muse.
+// Di akun Muse lain yang videonya tersedia, tempel instruksi itu dan Muse
+// di sana yang generate langsung. Akun Muse ini masih diblokir region
+// untuk video, jadi di sini tidak bisa dites lewat Muse.
 
 var KUNCI_DRAFT = "gugugaga_drafts_v1";
 var KUNCI_KARAKTER = "gugugaga_characters_v1";
 var KUNCI_BIBLE = "gugugaga_bible_v1";
-var KUNCI_FAL = "gugugaga_fal_key_v1";
-var FAL_MODEL = "fal-ai/veo3/fast";
-var FAL_SUBMIT_URL = "https://queue.fal.run/fal-ai/veo3/fast";
 
 var KARAKTER_DEFAULT = [
   {
@@ -103,10 +99,7 @@ var state = {
   atmosphereTerkunci: true,
   scenes: JSON.parse(JSON.stringify(CONTOH_PROYEK.scenes)),
   jingle: CONTOH_PROYEK.jingle,
-  drafts: [],
-  falKey: "",
-  sedangGenerate: false,
-  timerPolling: null
+  drafts: []
 };
 
 function $(id) { return document.getElementById(id); }
@@ -241,28 +234,18 @@ function buatPrompt(scene, proyek) {
     "Soft warm light, cheerful, child friendly, no text in image. " + gerak + ".";
 }
 
-function rasioFal(rasio) {
-  // Veo 3 Fast di fal.ai hanya mendukung 16:9 dan 9:16.
-  return rasio === "16:9" ? "16:9" : "9:16";
-}
-function durasiFalUntukScene(detik) {
-  if (detik >= 8) { return "8s"; }
-  if (detik >= 6) { return "6s"; }
-  return "4s";
-}
 function deskripsiKarakterTerkunci() {
   return state.karakter.map(function (k) {
     return "- " + k.nama + ": " + k.jenis + ", warna " + k.warna + ", sifat " + k.sifat + ", " + k.aksesoris + ", ciri khas " + k.ciriKhas + ". Peran: " + k.peran + ".";
   }).join("\n");
 }
 function buatInstruksiMuse(scene, proyek) {
-  var durasiFal = durasiFalUntukScene(scene.durasiDetik);
   return "Tolong generate video AI langsung untuk scene ini, jangan hanya beri prompt atau storyboard.\n\n" +
     "Proyek: " + proyek.judul + "\n" +
     "Scene: " + scene.judul + "\n" +
     "Narasi: " + scene.narasi + "\n" +
     "Visual: " + scene.visual + "\n" +
-    "Durasi: " + scene.durasiDetik + " detik (kalau modelmu maksimal 8 detik per klip, buat " + durasiFal + ")\n" +
+    "Durasi: " + scene.durasiDetik + " detik\n" +
     "Rasio: " + proyek.rasio + " (vertikal 9:16 kalau proyeknya 9:16)\n" +
     "Bahasa: " + proyek.bahasa + "\n" +
     "Gerakan kamera: " + scene.gerakanKamera + "\n\n" +
@@ -275,15 +258,6 @@ function buatInstruksiMuse(scene, proyek) {
 function buatSemuaInstruksiMuse(proyek) {
   return state.scenes.map(function (s) { return buatInstruksiMuse(s, proyek); }).join("\n\n---\n\n");
 }
-function tampilStatusFalKey() {
-  var el = $("statusFalKey");
-  if (!el) { return; }
-  if (state.falKey) {
-    el.textContent = "API key tersimpan di browser ini (akhiran " + state.falKey.slice(-4) + "). Key tidak ditampilkan utuh di sini.";
-  } else {
-    el.textContent = "Belum ada API key tersimpan.";
-  }
-}
 function renderGenerate() {
   var pilih = $("pilihSceneGenerate");
   if (!pilih) { return; }
@@ -294,116 +268,11 @@ function renderGenerate() {
     var idx = parseInt(pilih.value || "0", 10) || 0;
     if (idx >= state.scenes.length) { idx = 0; }
     pilih.value = String(idx);
-    $("durasiFal").value = durasiFalUntukScene(state.scenes[idx].durasiDetik);
     $("previewInstruksiMuse").textContent = buatInstruksiMuse(state.scenes[idx], proyekDariForm());
   } else {
     $("previewInstruksiMuse").textContent = "Buat storyboard dulu di tab Studio Video, lalu pilih scene di atas.";
   }
-  tampilStatusFalKey();
 }
-function setProgresGenerate(persen, status) {
-  $("bilahGenerate").style.width = persen + "%";
-  $("persenGenerate").textContent = persen + "%";
-  $("statusGenerate").textContent = status || "";
-}
-async function generateVideoFal() {
-  if (state.sedangGenerate) { return; }
-  var tombol = $("tombolGenerateFal");
-  // Jangan tampilkan progres apa pun sebelum key dan scene dicek.
-  if (!state.falKey) {
-    setProgresGenerate(0, "API key fal.ai belum diisi. Isi dulu di Pengaturan di atas, lalu klik Generate lagi.");
-    $("falKey").focus();
-    return;
-  }
-  if (!state.scenes || state.scenes.length === 0) {
-    setProgresGenerate(0, "Belum ada scene. Buat storyboard dulu di tab Studio Video.");
-    return;
-  }
-  var idx = parseInt($("pilihSceneGenerate").value || "0", 10) || 0;
-  var scene = state.scenes[idx];
-  var proyek = proyekDariForm();
-  state.sedangGenerate = true;
-  tombol.disabled = true;
-  setProgresGenerate(5, "Mengirim ke fal.ai (" + FAL_MODEL + ")...");
-  try {
-    var res = await fetch(FAL_SUBMIT_URL, {
-      method: "POST",
-      headers: {
-        "Authorization": "Key " + state.falKey,
-        "Content-Type": "application/json"
-      },
-      body: JSON.stringify({
-        prompt: scene.promptVideo,
-        aspect_ratio: rasioFal(proyek.rasio),
-        duration: $("durasiFal").value,
-        resolution: $("resolusiFal").value,
-        generate_audio: $("audioFal").value === "ya",
-        auto_fix: true
-      })
-    });
-    var data = await res.json().catch(function () { return {}; });
-    if (!res.ok) {
-      throw new Error("fal.ai menolak permintaan (HTTP " + res.status + "). " + (data.detail || data.message || "Periksa API key dan kredit fal.ai kamu."));
-    }
-    // Pakai URL yang dikembalikan fal.ai, jangan rakit URL sendiri.
-    // Dokumen queue fal.ai: URL hasil submit memakai owner dan app saja,
-    // URL yang berisi path endpoint penuh bisa mengembalikan 405.
-    var statusUrl = data.status_url;
-    var responseUrl = data.response_url;
-    var requestId = data.request_id || "";
-    if (!statusUrl || !responseUrl) {
-      throw new Error("fal.ai tidak mengembalikan status_url dan response_url. Coba lagi.");
-    }
-    setProgresGenerate(15, "Masuk antrean fal.ai. Request ID: " + requestId);
-    var selesai = false;
-    var percobaan = 0;
-    while (!selesai) {
-      percobaan++;
-      if (percobaan > 120) {
-        throw new Error("Waktu tunggu habis setelah 10 menit polling. Request ID: " + requestId + ". Cek lagi nanti di dashboard fal.ai.");
-      }
-      await new Promise(function (r) { setTimeout(r, 5000); });
-      var sRes = await fetch(statusUrl, { headers: { "Authorization": "Key " + state.falKey } });
-      var sData = await sRes.json().catch(function () { return {}; });
-      if (!sRes.ok) {
-        throw new Error("Gagal cek status fal.ai (HTTP " + sRes.status + "). " + (sData.detail || sData.message || ""));
-      }
-      var status = sData.status || "";
-      var posisi = (sData.queue_position != null) ? " Posisi antrean: " + sData.queue_position + "." : "";
-      if (status === "IN_QUEUE") {
-        setProgresGenerate(25, "Masih antre di fal.ai." + posisi);
-      } else if (status === "IN_PROGRESS") {
-        setProgresGenerate(60, "fal.ai sedang membuat video..." + posisi);
-      } else if (status === "COMPLETED") {
-        if (sData.error) { throw new Error("fal.ai selesai tapi gagal: " + sData.error); }
-        selesai = true;
-      } else if (status) {
-        setProgresGenerate(40, "Status fal.ai: " + status + "." + posisi);
-      }
-    }
-    setProgresGenerate(85, "Mengambil hasil video...");
-    var rRes = await fetch(responseUrl, { headers: { "Authorization": "Key " + state.falKey } });
-    var rData = await rRes.json().catch(function () { return {}; });
-    if (!rRes.ok) {
-      throw new Error("Gagal mengambil hasil fal.ai (HTTP " + rRes.status + "). " + (rData.detail || rData.message || ""));
-    }
-    var videoUrl = rData && rData.video && rData.video.url ? rData.video.url : (rData && rData.data && rData.data.video && rData.data.video.url ? rData.data.video.url : "");
-    if (!videoUrl) {
-      throw new Error("fal.ai selesai tapi tidak mengembalikan URL video. Request ID: " + requestId);
-    }
-    setProgresGenerate(100, "Video selesai: " + scene.judul);
-    $("hasilVideo").innerHTML = '<h3>' + esc(scene.judul) + '</h3>' +
-      '<video src="' + esc(videoUrl) + '" controls playsinline></video>' +
-      '<p><a href="' + esc(videoUrl) + '" target="_blank" rel="noopener">Buka atau unduh video</a> - Request ID: ' + esc(requestId) + '</p>';
-  } catch (e) {
-    setProgresGenerate(0, "Gagal generate: " + (e && e.message ? e.message : "Terjadi kesalahan. Periksa API key, kredit fal.ai, dan koneksi internet."));
-    $("hasilVideo").innerHTML = "<p>Gagal generate video. Pesan error ada di status di atas. Key kamu tetap tersimpan di browser ini.</p>";
-  } finally {
-    state.sedangGenerate = false;
-    tombol.disabled = false;
-  }
-}
-
 function buatStoryboard() {
   var proyek = proyekDariForm();
   state.proyek = proyek;
@@ -472,7 +341,7 @@ function renderStoryboard() {
       '<div class="prompt">' + esc(s.promptVideo) + '</div>' +
       '<button class="kecil sekunder" data-salin-scene="' + i + '">Salin prompt scene ini</button>' +
       '<button class="kecil" data-instruksi-scene="' + i + '">Salin instruksi buat Muse</button>' +
-      '<button class="kecil hijau" data-generate-scene="' + i + '">Generate Video (fal.ai)</button></div>';
+      '<button class="kecil hijau" data-generate-scene="' + i + '">Generate Video lewat Muse</button></div>';
   }).join("");
   wadah.querySelectorAll("[data-salin-scene]").forEach(function (btn) {
     btn.addEventListener("click", function () {
@@ -658,8 +527,6 @@ function muatDataAwal() {
 }
 
 document.addEventListener("DOMContentLoaded", function () {
-  var keyTersimpan = bacaLocal(KUNCI_FAL);
-  if (typeof keyTersimpan === "string" && keyTersimpan) { state.falKey = keyTersimpan; }
   muatDataAwal();
   isiFormDariProyek(state.proyek);
   kunciBible();
@@ -679,26 +546,7 @@ document.addEventListener("DOMContentLoaded", function () {
   $("pilihSceneMotion").addEventListener("change", function (e) { tampilMotion(parseInt(e.target.value, 10)); });
   $("tombolJingle").addEventListener("click", buatJingle);
   $("tombolSalinJingle").addEventListener("click", function (e) { salinTeks(state.jingle || "", e.currentTarget); });
-  $("tombolSimpanFalKey").addEventListener("click", function () {
-    var nilai = $("falKey").value.trim();
-    if (!nilai) {
-      $("statusFalKey").textContent = "Key kosong. Tempel FAL_KEY dulu.";
-      return;
-    }
-    state.falKey = nilai;
-    simpanLocal(KUNCI_FAL, nilai);
-    $("falKey").value = "";
-    tampilStatusFalKey();
-  });
-  $("tombolHapusFalKey").addEventListener("click", function () {
-    state.falKey = "";
-    try { localStorage.removeItem(KUNCI_FAL); } catch (e) { /* abaikan */ }
-    $("falKey").value = "";
-    tampilStatusFalKey();
-    setProgresGenerate(0, "");
-  });
   $("pilihSceneGenerate").addEventListener("change", function () { renderGenerate(); });
-  $("tombolGenerateFal").addEventListener("click", generateVideoFal);
   $("tombolSalinInstruksiMuse").addEventListener("click", function (e) {
     var idx = parseInt($("pilihSceneGenerate").value || "0", 10) || 0;
     if (!state.scenes[idx]) { $("statusInstruksiMuse").textContent = "Belum ada scene. Buat storyboard dulu."; return; }

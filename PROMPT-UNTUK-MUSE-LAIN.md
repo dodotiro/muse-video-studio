@@ -23,7 +23,7 @@ Fitur yang sudah ada:
 - Character Bible Gugu dan Gaga yang bisa dikunci dan diedit.
 - Story Bible dan Atmosphere Lock yang bisa dikunci.
 - Studio Video membuat storyboard deterministik 3 scene, yaitu pembuka, aksi, dan penutup. Tiap scene punya judul, narasi, visual, durasi, dan prompt video siap salin untuk Veo atau Kling.
-- Generate Video punya dua jalur nyata. Pertama, generate langsung via API key fal.ai model `fal-ai/veo3/fast` (Veo 3.1 Fast), submit ke `https://queue.fal.run/fal-ai/veo3/fast` dengan header `Authorization: Key FAL_KEY`, polling `status_url` dan ambil hasil dari `response_url` yang dikembalikan fal.ai, durasi 4s, 6s, atau 8s, rasio hanya 16:9 atau 9:16. Key disimpan di localStorage browser saja. Kalau key belum diisi, tombol tidak jalan dan tidak menampilkan progres palsu. Kedua, tombol Salin instruksi buat Muse per scene dan untuk semua scene, berisi prompt, durasi, rasio 9:16, bahasa Indonesia, dan karakter Gugu dan Gaga yang terkunci, untuk ditempel di chat Muse lain yang videonya tersedia.
+- Generate Video hanya satu jalur, seperti di postingan: tombol Salin instruksi buat Muse per scene dan untuk semua scene, berisi prompt, durasi 10 detik, rasio 9:16, bahasa Indonesia, dan karakter Gugu dan Gaga yang terkunci, untuk ditempel di chat Muse lain yang videonya tersedia.
 - Auto Clipper memecah durasi total jadi klip 10 detik.
 - Motion Control mengatur gerakan kamera per scene dan memperbarui prompt.
 - Studio Lagu membuat lirik jingle berbahasa Indonesia dengan progres simulasi.
@@ -31,12 +31,12 @@ Fitur yang sudah ada:
 
 Aturan penting:
 
-- Generate video langsung jalan lewat API key fal.ai, atau lewat chat Muse di akun yang videonya tersedia. Akun Muse ini masih diblokir region untuk video, jadi di sini tidak bisa dites lewat Muse. Jangan panggil media.generate_video di akun ini, sudah dites dan tetap 403.
+- Generate video langsung jalan lewat chat Muse di akun yang videonya tersedia, seperti di postingan. Akun Muse ini masih diblokir region untuk video, jadi di sini tidak bisa dites lewat Muse. Jangan panggil media.generate_video di akun ini, sudah dites dan tetap 403.
 - Jangan pakai em dash di teks dan UI.
 - Semua teks antarmuka tetap berbahasa Indonesia.
 - Jangan tambah dependency eksternal dan jangan tambah build step.
 - Jangan ubah karakter Gugu dan Gaga tanpa seizinku.
-- Jangan simpan API key di repo atau di file. Key hanya di localStorage browser pengguna.
+- Jangan simpan API key di repo atau di file. Studio ini tidak memakai API key apa pun.
 
 Tolong clone repo di atas, baca semua file, lalu beri tahu aku apa yang sudah kamu pahami dan apa yang bisa kamu lanjutkan. Setelah itu aku akan beri tahu tugas lanjutannya.
 
