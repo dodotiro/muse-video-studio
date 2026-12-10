@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GuguGaga AI Video Studio</title>
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header>
+  <div class="logo">🐱🚲</div>
+  <h1>GuguGaga AI Video Studio</h1>
+  <p>Studio video kartun Gugu dan Gaga. Buat storyboard, prompt, klip, dan jingle dari satu tempat, lalu generate video langsung lewat API key fal.ai, atau lewat chat Muse di akun yang videonya tersedia.</p>
+  <div class="pemberitahuan">
+    <strong>Penting.</strong> Generate video langsung jalan dengan dua cara: pakai API key fal.ai di tab Generate Video, atau salin instruksi buat Muse dan tempel di chat Muse lain yang videonya tersedia. Akun Muse ini masih diblokir region untuk video, jadi di sini tidak bisa dites lewat Muse.
+  </div>
+</header>
+
+<main>
+  <section>
+    <h2>Proyek Baru</h2>
+    <label for="judul">Judul proyek</label>
+    <input id="judul" type="text" value="GuguGagaPaw - Shorts 14 Gaga Jatuh dari Sepeda">
+    <label for="tema">Tema cerita</label>
+    <textarea id="tema">Gaga naik sepeda terlalu cepat, jatuh di jalan, Gugu menolong, lalu mereka tertawa bersama</textarea>
+    <div class="bariskolom3">
+      <div>
+        <label for="durasi">Durasi</label>
+        <select id="durasi">
+          <option value="10">10 detik</option>
+          <option value="15">15 detik</option>
+          <option value="30" selected>30 detik</option>
+        </select>
+      </div>
+      <div>
+        <label for="rasio">Rasio</label>
+        <select id="rasio">
+          <option value="9:16" selected>9:16 vertikal</option>
+          <option value="16:9">16:9 lebar</option>
+          <option value="1:1">1:1 kotak</option>
+        </select>
+      </div>
+      <div>
+        <label for="bahasa">Bahasa</label>
+        <select id="bahasa">
+          <option value="Indonesia" selected>Indonesia</option>
+          <option value="Inggris">Inggris</option>
+        </select>
+      </div>
+    </div>
+    <button id="tombolSimpanDraft" class="hijau">Simpan sebagai draft</button>
+    <p id="statusDraft" class="status"></p>
+  </section>
+
+  <section>
+    <h2>Character Bible</h2>
+    <p>Kunci karakter supaya Gugu dan Gaga tetap sama di semua scene. Buka kunci kalau mau mengedit.</p>
+    <div id="daftarKarakter" class="kartu-karakter"></div>
+  </section>
+
+  <section>
+    <h2>Story Bible dan Atmosphere Lock</h2>
+    <label for="storyBible">Story Bible</label>
+    <textarea id="storyBible">Gugu dan Gaga adalah sahabat kucing yang tinggal di jalanan warna-warni. Setiap cerita selalu berakhir hangat. Gaga boleh jatuh dan ceroboh, tapi tidak pernah terluka parah. Gugu selalu menolong dengan sabar. Humornya ringan dan aman untuk anak.</textarea>
+    <label class="kunci"><input type="checkbox" id="kunciStory" checked> Kunci Story Bible</label>
+    <label for="atmosphereLock">Atmosphere Lock</label>
+    <textarea id="atmosphereLock">Kartun 3D lembut, warna cerah, cahaya siang yang hangat, jalanan bersih warna-warni, langit biru, suasana ceria dan ramah anak. Tidak ada suasana gelap atau menakutkan.</textarea>
+    <label class="kunci"><input type="checkbox" id="kunciAtmosphere" checked> Kunci Atmosphere Lock</label>
+    <p>Teks di atas dipakai sebagai konteks semua prompt video.</p>
+  </section>
+
+  <div class="tab">
+    <button data-tab="video" class="aktif">Studio Video</button>
+    <button data-tab="generate">Generate Video</button>
+    <button data-tab="clipper">Auto Clipper</button>
+    <button data-tab="motion">Motion Control</button>
+    <button data-tab="lagu">Studio Lagu</button>
+  </div>
+
+  <div id="tab-video" class="panel panel-tab">
+    <h2>Studio Video</h2>
+    <p>Klik Buat Storyboard. Hasilnya selalu sama untuk tema yang sama, jadi mudah diulang.</p>
+    <button id="tombolStoryboard">Buat Storyboard</button>
+    <button id="tombolSalinSemua" class="sekunder">Salin Semua Prompt</button>
+    <p id="statusStoryboard" class="status"></p>
+    <div id="hasilStoryboard"></div>
+  </div>
+
+  <div id="tab-generate" class="panel panel-tab" hidden>
+    <h2>Generate Video</h2>
+    <p>Dua jalur nyata, bukan progres palsu. Pilih satu:</p>
+    <p><strong>1. Generate langsung via API key fal.ai.</strong> Modelnya Veo 3.1 Fast (<code>fal-ai/veo3/fast</code>), endpoint <code>https://queue.fal.run/fal-ai/veo3/fast</code>. Durasi per klip di fal.ai hanya 4, 6, atau 8 detik, jadi scene 10 detik dipakai sebagai klip 8 detik. Rasio 1:1 tidak didukung model ini, jadi otomatis dipakai 9:16.</p>
+    <p><strong>2. Generate via Muse.</strong> Salin instruksi buat Muse di bawah, tempel di chat Muse lain yang videonya tersedia, dan Muse di sana yang generate langsung.</p>
+
+    <h3>Pengaturan fal.ai</h3>
+    <label for="falKey">API key fal.ai (FAL_KEY)</label>
+    <input id="falKey" type="password" placeholder="Tempel FAL_KEY di sini, contoh: a1b2c3..." autocomplete="off">
+    <button id="tombolSimpanFalKey" class="hijau">Simpan Key</button>
+    <button id="tombolHapusFalKey" class="merah kecil">Hapus Key</button>
+    <p id="statusFalKey" class="status">Belum ada API key tersimpan.</p>
+    <p>Key disimpan di localStorage browser ini saja, tidak dikirim ke mana pun kecuali ke <code>queue.fal.run</code> saat kamu klik Generate. fal.ai sendiri menyarankan pakai proxy server untuk produksi, karena key di browser bisa dibaca siapa pun yang memakai browser ini. Jangan pakai key utama di komputer bersama, dan isi ulang kredit fal.ai dulu di dashboard fal.ai. Buat key di dashboard fal.ai, menu API Keys. Dokumen modelnya: <a href="https://fal.ai/models/fal-ai/veo3/fast/api" target="_blank" rel="noopener">fal.ai Veo 3 Fast API</a>.</p>
+
+    <h3>Generate langsung</h3>
+    <label for="pilihSceneGenerate">Scene yang digenerate</label>
+    <select id="pilihSceneGenerate"></select>
+    <div class="bariskolom3">
+      <div>
+        <label for="durasiFal">Durasi klip fal.ai</label>
+        <select id="durasiFal">
+          <option value="4s">4 detik</option>
+          <option value="6s">6 detik</option>
+          <option value="8s" selected>8 detik</option>
+        </select>
+      </div>
+      <div>
+        <label for="resolusiFal">Resolusi</label>
+        <select id="resolusiFal">
+          <option value="720p" selected>720p</option>
+          <option value="1080p">1080p</option>
+        </select>
+      </div>
+      <div>
+        <label for="audioFal">Audio</label>
+        <select id="audioFal">
+          <option value="ya" selected>Dengan audio</option>
+          <option value="tidak">Tanpa audio</option>
+        </select>
+      </div>
+    </div>
+    <button id="tombolGenerateFal">Generate Video via fal.ai</button>
+    <div class="progres"><div id="bilahGenerate"></div></div>
+    <p><span id="persenGenerate">0%</span> <span id="statusGenerate" class="status"></span></p>
+    <div id="hasilVideo"><p>Belum ada video. Isi API key dulu, pilih scene, lalu klik Generate Video via fal.ai. Kalau key belum diisi, tombol tidak akan jalan dan tidak menampilkan progres.</p></div>
+
+    <h3>Generate via Muse</h3>
+    <p>Instruksi di bawah berisi prompt scene yang dipilih, durasi, rasio 9:16, bahasa Indonesia, dan karakter Gugu dan Gaga yang terkunci. Tempel utuh di chat Muse lain.</p>
+    <div id="previewInstruksiMuse" class="prompt">Buat storyboard dulu di tab Studio Video, lalu pilih scene di atas.</div>
+    <button id="tombolSalinInstruksiMuse">Salin instruksi buat Muse</button>
+    <button id="tombolSalinSemuaInstruksiMuse" class="sekunder">Salin semua instruksi (3 scene)</button>
+    <p id="statusInstruksiMuse" class="status"></p>
+  </div>
+
+  <div id="tab-clipper" class="panel panel-tab" hidden>
+    <h2>Auto Clipper</h2>
+    <p>Durasi total dipecah jadi klip 10 detik. Tiap klip memakai judul scene dari storyboard.</p>
+    <button id="tombolKlip">Pecah Jadi Klip</button>
+    <div id="daftarKlip"></div>
+  </div>
+
+  <div id="tab-motion" class="panel panel-tab" hidden>
+    <h2>Motion Control</h2>
+    <p>Pilih scene, lalu pilih gerakan kamera. Prompt scene itu langsung diperbarui.</p>
+    <label for="pilihSceneMotion">Scene</label>
+    <select id="pilihSceneMotion"></select>
+    <div id="detailMotion"></div>
+  </div>
+
+  <div id="tab-lagu" class="panel panel-tab" hidden>
+    <h2>Studio Lagu</h2>
+    <p>Buat lirik jingle dari judul dan tema proyek. Lirik berbahasa Indonesia dan ramah anak.</p>
+    <button id="tombolJingle">Buat Jingle</button>
+    <button id="tombolSalinJingle" class="sekunder">Salin Lirik</button>
+    <div class="progres"><div id="bilahJingle"></div></div>
+    <p><span id="persenJingle">0%</span> <span id="statusJingle" class="status"></span></p>
+    <div id="hasilJingle" class="lirik">Belum ada lirik. Klik Buat Jingle.</div>
+  </div>
+
+  <section>
+    <h2>Draft Tersimpan</h2>
+    <p>Draft tersimpan di browser ini saja, lewat localStorage. Draft contoh sudah terisi dari awal.</p>
+    <div id="daftarDraft"></div>
+  </section>
+
+  <section>
+    <h2>Cara Pakai Singkat</h2>
+    <p>1. Isi judul dan tema, lalu simpan sebagai draft.</p>
+    <p>2. Kunci Character Bible, Story Bible, dan Atmosphere Lock.</p>
+    <p>3. Di Studio Video, klik Buat Storyboard lalu salin prompt per scene.</p>
+    <p>4. Di Generate Video, ada dua cara: isi API key fal.ai lalu klik Generate Video via fal.ai untuk hasil video langsung, atau klik Salin instruksi buat Muse lalu tempel di chat Muse lain yang videonya tersedia.</p>
+    <p>5. Di Auto Clipper, lihat pembagian klip 10 detik. Di Motion Control, atur gerakan kamera. Di Studio Lagu, buat jingle.</p>
+  </section>
+</main>
+
+<footer>
+  GuguGaga AI Video Studio. Dibuat untuk Gugu dan Gaga.
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
